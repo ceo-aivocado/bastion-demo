@@ -23,7 +23,8 @@
   #cab{position:absolute;left:50%;transform:translateX(-50%);aspect-ratio:1536/2752;
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .cabimg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
-  body[data-view="mobile"] #cab, body[data-view="vert"] #cab{height:108vh;height:108dvh;top:-2.5dvh}
+  body[data-view="mobile"] #cab{width:146vw;top:-50vw}
+  body[data-view="vert"] #cab{height:112vh;height:112dvh;top:-4dvh}
   body[data-view="album"]  #cab{height:106vh;height:106dvh;top:-2dvh}
   body[data-view="album"]  #hallbg{display:block}
   /* ═══ ЭКРАН ═══ */
@@ -53,6 +54,11 @@
   #betVal{color:#ffd24d;text-shadow:0 0 8px rgba(255,210,77,.8)}
   #credVal{color:#ff4b55;text-shadow:0 0 8px rgba(255,75,85,.8)}
   #ticker{position:absolute;overflow:hidden;pointer-events:none;display:flex;align-items:center}
+  #bots{position:absolute;left:31%;top:24.6%;width:38%;height:1.65%;z-index:5;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;
+    font-family:"SF Mono",Menlo,Consolas,monospace;font-weight:700;color:#7fd8ff;
+    text-shadow:0 0 6px rgba(127,216,255,.8);background:rgba(5,8,16,.5);border-radius:6px;
+    transition:opacity .3s}
   #tick{white-space:nowrap;font-family:"SF Mono",Menlo,Consolas,monospace;font-weight:700;
     color:#ffb347;text-shadow:0 0 7px rgba(255,179,71,.9);
     animation:tickmove 16s linear infinite}
@@ -114,6 +120,7 @@
       <div id="banner"></div>
     </div>
     <div id="ticker"><span id="tick"></span></div>
+    <div id="bots"></div>
     <div id="betVal" class="led"></div>
     <div id="credVal" class="led"></div>
     <!-- тап-зоны и глоу создаются JS из карты зон -->
@@ -138,6 +145,7 @@
       (сервер-сид + клиент-сид) и не зависит от происходящего в бою. Проигрыш — единственная ракета,
       которую щит не удержал; строй у максимума профиля отступает, и активная ставка платится по максимуму. RTP 97%.
       Монеты — ставка; красная кнопка — В БОЙ и ЗАБРАТЬ; выигрыш высыпается в лоток. INSERT COIN пополняет демо-кредиты.
+      Лента «живых ставок» игроков в демо — симуляция для оценки интерфейса.
     </div>
   </div>
 </div>
@@ -206,7 +214,13 @@ function mulberry32(seed){ /* сеяный RNG только для ВИЗУАЛ�
 
 /* ═══════════════ КАРТА ЗОН АРТА (пиксельный замер 2026-08-19) ═══════════════ */
 const ART_W=1536, ART_H=2752;
-const ZONES = {"screen": [371, 805, 1168, 1408], "ticker": [605, 600, 950, 656], "btnGreen": [265, 1520, 360, 1640], "btnAmber": [370, 1520, 465, 1640], "btnRed3": [475, 1520, 565, 1640], "bigRed": [560, 1470, 890, 1660], "levOFF": [930, 1505, 1075, 1580], "lev15": [1130, 1515, 1280, 1572], "lev2": [1130, 1573, 1280, 1620], "lev5": [1130, 1622, 1280, 1678], "sound": [665, 1750, 815, 1875], "fairDoor": [1120, 1720, 1250, 1910], "coin10": [345, 1975, 430, 2090], "coin50": [430, 1975, 510, 2090], "coin100": [510, 1975, 595, 2090], "coin500": [595, 1975, 675, 2090], "betWin": [356, 2090, 585, 2156], "coinReturn": [295, 2155, 590, 2250], "insertCoin": [715, 1950, 845, 2075], "credWin": [935, 1940, 1205, 2065], "tray": [470, 2310, 1070, 2580]};
+const ZONES = {"screen": [371, 805, 1168, 1408], "ticker": [605, 600, 950, 656], "btnGreen": [305, 1540, 405, 1650], "btnAmber": [410, 1540, 505, 1650], "btnRed3": [508, 1535, 590, 1640], "bigRed": [560, 1470, 890, 1660], "levOFF": [930, 1505, 1075, 1580], "lev15": [1130, 1515, 1280, 1572], "lev2": [1130, 1573, 1280, 1620], "lev5": [1130, 1622, 1280, 1678], "sound": [665, 1750, 815, 1875], "fairDoor": [1120, 1720, 1250, 1910], "coin10": [340, 1958, 432, 2100], "coin50": [432, 1958, 512, 2100], "coin100": [512, 1958, 597, 2100], "coin500": [597, 1958, 680, 2100], "betWin": [356, 2090, 585, 2156], "coinReturn": [295, 2155, 590, 2250], "insertCoin": [715, 1950, 845, 2075], "credWin": [935, 1940, 1205, 2065], "tray": [470, 2310, 1070, 2580]};
+const CIRCLES = { btnGreen:[353,1592,40], btnAmber:[457,1592,38], btnRed3:[547,1586,32], bigRed:[710,1592,128] };
+const circleStyle = k => {
+  const [cx,cy,r]=CIRCLES[k];
+  return `left:${((cx-r)/ART_W*100).toFixed(2)}%;top:${((cy-r)/ART_H*100).toFixed(2)}%;`+
+         `width:${(2*r/ART_W*100).toFixed(2)}%;aspect-ratio:1;border-radius:50%`;
+};
 const zoneStyle = k => {
   const [x0,y0,x1,y1]=ZONES[k];
   return `left:${(x0/ART_W*100).toFixed(2)}%;top:${(y0/ART_H*100).toFixed(2)}%;`+
@@ -245,6 +259,8 @@ const LS = {
   set cseed(v){ localStorage.setItem('bastion.cseed', v); },
   get view(){ return localStorage.getItem('bastion.view') || 'auto'; },
   set view(v){ localStorage.setItem('bastion.view', v); },
+  get hist(){ try{ return JSON.parse(localStorage.getItem('bastion.hist'))||[]; }catch(e){ return []; } },
+  set hist(v){ localStorage.setItem('bastion.hist', JSON.stringify(v.slice(0,20))); },
   get pending(){ try{ return JSON.parse(localStorage.getItem('bastion.pending')); }catch(e){ return null; } },
   set pending(v){ v ? localStorage.setItem('bastion.pending', JSON.stringify(v))
                     : localStorage.removeItem('bastion.pending'); },
@@ -351,6 +367,7 @@ async function finishAfter(ms){
     const chk3 = r.forced || Math.abs(uFromHash(r.resHash)-r.u) < 1e-15;
     r.verified = chk1 && chk2 && chk3;
     S.history.unshift(r); if (S.history.length>30) S.history.length=30;
+    LS.hist = [{m:+r.breach.m.toFixed(2), v:!!r.breach.victory, cap:PROFILES[r.profile].cap}, ...LS.hist];
     S.round=null;
     await prepareCommit();
     S.phase='IDLE';
@@ -412,6 +429,8 @@ function fitLeds(){ // размер LED-цифр: и от высоты, и от 
   $('#betVal').style.fontSize  = Math.min(zh('betWin')*0.60,  zw('betWin')/3.8)+'px';
   $('#credVal').style.fontSize = Math.min(zh('credWin')*0.50, zw('credWin')/4.8)+'px';
   $('#tick').style.fontSize    = (zh('ticker')*0.62)+'px';
+  const botsH = 0.0165*($('#cab').clientHeight||1);
+  $('#bots').style.fontSize = (botsH*0.72)+'px';
 }
 window.addEventListener('resize', fit);
 document.addEventListener('fullscreenchange', fit);
@@ -710,6 +729,21 @@ function fxPayout(win){
   }));
   setTimeout(()=>f.remove(), 1500);
 }
+function fxPress(k){
+  const cab=$('#cab');
+  const [cx,cy]=zoneCenter(k);
+  const d=document.createElement('div');
+  const sz=Math.max(26, cab.clientHeight*0.03);
+  d.style.cssText=`position:absolute;z-index:9;pointer-events:none;border-radius:50%;`+
+    `left:calc(${cx}% - ${sz/2}px);top:calc(${cy}% - ${sz/2}px);width:${sz}px;height:${sz}px;`+
+    `background:radial-gradient(circle, rgba(255,255,255,.45), transparent 70%);`+
+    `transition:opacity .18s, transform .18s`;
+  cab.appendChild(d);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    d.style.opacity='0'; d.style.transform='scale(1.7)';
+  }));
+  setTimeout(()=>d.remove(), 220);
+}
 function glowInsert(){
   const el=$('#ringInsert'); if(!el) return;
   el.classList.add('on'); setTimeout(()=>el.classList.remove('on'), 1600);
@@ -756,10 +790,7 @@ function syncUI(){
   else sub.textContent='';
 }
 function renderTicker(){
-  const items = S.history.slice(0,12).map(r=>{
-    if (r.breach.victory) return `⛨×${PROFILES[r.profile].cap}`;
-    return '×'+r.breach.m.toFixed(2);
-  });
+  const items = LS.hist.slice(0,14).map(h => h.v ? `⛨×${h.cap}` : '×'+h.m.toFixed(2));
   $('#tick').textContent = items.length ? ('  '+items.join('   ·   ')+'  ') : '  BASTION · DEMO · RTP 97%  ';
 }
 function renderFairLog(){
@@ -796,24 +827,33 @@ function buildOverlays(){
     sound:()=>{ LS.mute=!LS.mute; sfx('lever'); syncUI(); },
     fairDoor:()=>{ $('#drawer').classList.toggle('open'); },
   };
+  const IDLE_ONLY = new Set(['coin10','coin50','coin100','coin500','coinReturn','insertCoin',
+    'btnGreen','btnAmber','btnRed3','levOFF','lev15','lev2','lev5']);
   for (const k of Object.keys(ACT)){
     const b=document.createElement('button');
     b.className='tap'; b.id='tap_'+k; b.style.cssText=zoneStyle(k);
-    b.addEventListener('click', e=>{ e.preventDefault(); ac(); ACT[k](); });
+    b.addEventListener('click', e=>{
+      e.preventDefault(); ac();
+      fxPress(k);
+      if (IDLE_ONLY.has(k) && S.phase!=='IDLE'){ setBanner('ИДЁТ РАУНД','#8aa0d0',900); sfx('ret'); return; }
+      ACT[k]();
+    });
     cab.appendChild(b);
   }
   // глоу-кольца на кнопках
-  const mk=(id, key, color, round)=>{
+  const mkC=(id, key, color)=>{
     const g=document.createElement('div');
-    g.id=id; g.className='ring'; g.style.cssText=zoneStyle(key)+
-      `;box-shadow:0 0 16px 5px ${color};border-radius:${round?'50%':'12px'}`;
+    g.id=id; g.className='ring'; g.style.cssText=circleStyle(key)+`;box-shadow:0 0 16px 5px ${color}`;
     cab.appendChild(g);
   };
-  mk('ringGreen','btnGreen','rgba(56,224,123,.75)',true);
-  mk('ringAmber','btnAmber','rgba(255,201,77,.75)',true);
-  mk('ringRed3','btnRed3','rgba(255,84,112,.75)',true);
-  mk('ringBig','bigRed','rgba(80,255,160,.0)',true);
-  mk('ringInsert','insertCoin','rgba(55,230,255,.8)',false);
+  mkC('ringGreen','btnGreen','rgba(56,224,123,.75)');
+  mkC('ringAmber','btnAmber','rgba(255,201,77,.75)');
+  mkC('ringRed3','btnRed3','rgba(255,84,112,.75)');
+  mkC('ringBig','bigRed','rgba(80,255,160,.0)');
+  (()=>{ const g=document.createElement('div');
+    g.id='ringInsert'; g.className='ring'; g.style.cssText=zoneStyle('insertCoin')+
+      ';box-shadow:0 0 16px 5px rgba(55,230,255,.8);border-radius:12px';
+    cab.appendChild(g); })();
   // точки-индикаторы рычага и звука
   for (const k of ['levOFF','lev15','lev2','lev5']){
     const d=document.createElement('div'); d.className='dot'; d.id='dot_'+k;
@@ -837,6 +877,27 @@ $('#autoX').addEventListener('change', ()=>{
 });
 $('#closeDrawer').addEventListener('click', ()=>$('#drawer').classList.remove('open'));
 $('#cseed').value=LS.cseed;
+
+/* лента «живых ставок» — демо-симуляция ботов (помечено в дверце) */
+(function(){
+  const NAMES=['NEO','KIRA','VEGA','MAX_W','LUCKY7','ORBIT','DENVER','HAWK','R2','SONYA','TURBO','GHOST','ALTAIR','PIXEL','SNAKE'];
+  const BETS=[10,25,50,100,100,150,200,250,500];
+  const feed=[];
+  function ev(){
+    const name=NAMES[Math.floor(Math.random()*NAMES.length)];
+    const bet=BETS[Math.floor(Math.random()*BETS.length)];
+    const u=Math.max(Math.random(),1e-9), B=0.97/u;
+    const target=1.1+Math.pow(Math.random(),2)*3.2;
+    const win = B>1.02 && target<B;
+    feed.unshift(win ? `${name} ${bet} → ×${target.toFixed(2)}` : `${name} ${bet} → 💥`);
+    feed.length=Math.min(feed.length,2);
+    const el=$('#bots');
+    el.textContent=feed.join('   ·   ');
+    el.style.opacity='0.4'; setTimeout(()=>el.style.opacity='1',60);
+    setTimeout(ev, 2600+Math.random()*2600);
+  }
+  setTimeout(ev, 1200);
+})();
 
 /* переключатель вида и fullscreen */
 const VIEW_LABEL={auto:'⟳', vert:'▯', album:'▭'};
